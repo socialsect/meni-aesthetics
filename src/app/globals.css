@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+/* Cloth hangs from the right on wide screens and from the bottom on the rest. */
+@custom-variant wide (@media (min-width: 768px) and (min-aspect-ratio: 95/100));
+@custom-variant short (@media (max-height: 560px));
+
+@theme {
+  --color-petal: #f6ebe5;
+  --color-blush: #eccec4;
+  --color-ink: #3a0a15;
+  --color-wine: #5a1022;
+  --font-sans: var(--font-ysabeau), "Gill Sans", "Optima", sans-serif;
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  background: var(--color-petal);
+  color: var(--color-ink);
+  scrollbar-color: var(--color-wine) var(--color-petal);
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+body {
+  font-size: 1.25rem;
+  line-height: 1.45;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  -webkit-font-smoothing: antialiased;
+}
+::selection {
+  background: var(--color-wine);
+  color: var(--color-petal);
+}
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 5px;
+}
+
+.display {
+  font-size: clamp(2.75rem, 6vw, 6rem);
+  font-weight: 300;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+@media (min-width: 640px) and (max-aspect-ratio: 95/100) {
+  .display {
+    font-size: 5rem;
+  }
+}
+
+.link {
+  text-decoration: underline 1px transparent;
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color 250ms ease;
+}
+.link:hover,
+.link-on {
+  text-decoration-color: currentColor;
+}
+
+/* The header turns pale as the cloth uncovers the dark room behind it. */
+[data-tint] {
+  transition:
+    color 250ms ease,
+    text-decoration-color 250ms ease;
+}
+[data-tint][data-light] {
+  color: var(--color-petal);
+}
+[data-tint][aria-expanded="true"],
+header:has([aria-expanded="true"]) [data-tint] {
+  color: var(--color-ink);
+}
+
+/* Before and after: the whole picture is the track, and the handle is drawn over it. */
+.press {
+  appearance: none;
+  background: transparent;
+  cursor: ew-resize;
+  outline: none;
+  touch-action: pan-y;
+}
+.press::-webkit-slider-thumb {
+  appearance: none;
+  width: 4rem;
+  height: 100svh;
+}
+.press::-moz-range-thumb {
+  width: 4rem;
+  height: 100svh;
+  border: 0;
+  opacity: 0;
+}
+
+.choose {
+  background: var(--color-petal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233a0a15' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 9 7 7 7-7'/%3E%3C/svg%3E") right 1rem center / 1.25rem no-repeat;
+}
+
+.answer {
+  interpolate-size: allow-keywords;
+}
+.answer summary {
+  list-style: none;
+}
+.answer summary::-webkit-details-marker {
+  display: none;
+}
+.answer::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 450ms var(--ease-expo),
+    content-visibility 450ms allow-discrete;
+}
+.answer[open]::details-content {
+  height: auto;
+}
+.answer .upright {
+  transform-origin: center;
+  transition: transform 450ms var(--ease-expo);
+}
+.answer[open] .upright {
+  transform: scaleY(0);
+}
+
+/* First paint is the text on plain petal. The photograph arrives by itself if WebGL never does. */
+.still {
+  animation: arrive 900ms 1.8s var(--ease-expo) both;
+}
+.rise {
+  animation: rise 1s var(--ease-expo) both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .still,
+  .rise {
+    animation: none;
+  }
+  .answer::details-content,
+  .answer .upright,
+  .link {
+    transition: none;
+  }
+}
