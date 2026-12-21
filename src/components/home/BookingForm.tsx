@@ -25,10 +25,10 @@ function Wrong({ id, text }: { id: string; text?: string }) {
   );
 }
 
-export function BookingForm() {
+export function BookingForm({ initial = UNSURE }: { initial?: string }) {
   const [errors, setErrors] = useState<Errors>({});
   const [sent, setSent] = useState<{ name: string; treatment: string; date: string } | null>(null);
-  const [treatment, setTreatment] = useState(UNSURE);
+  const [treatment, setTreatment] = useState(initial);
   const earliest = useSyncExternalStore(never, tomorrow, () => "");
   const thanks = useRef<HTMLHeadingElement>(null);
 

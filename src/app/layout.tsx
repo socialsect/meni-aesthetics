@@ -6,7 +6,8 @@ import "./globals.css";
 const ysabeau = Ysabeau({
   subsets: ["latin"],
   variable: "--font-ysabeau",
-  display: "swap",
+  // The type is the design: wait for it (it is preloaded) instead of flashing a fallback face.
+  display: "block",
 });
 
 export const metadata: Metadata = {

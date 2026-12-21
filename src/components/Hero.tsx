@@ -3,6 +3,7 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { motion } from "motion/react";
@@ -20,7 +21,10 @@ import {
 } from "./stage";
 import { treatments } from "./treatments";
 
-const SilkCanvas = dynamic(() => import("./SilkCanvas"), { ssr: false });
+const loadSilk = () => import("./SilkCanvas");
+const SilkCanvas = dynamic(loadSilk, { ssr: false });
+// Start fetching the cloth while the page is still hydrating, not after.
+if (typeof window !== "undefined") void loadSilk();
 
 /** The scroll, in screens: the cloth closes, carries the heading, then opens on the ring of pictures,
  *  which unfolds around the viewer and turns from one treatment to the next. */
@@ -41,6 +45,8 @@ class Quiet extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
+const WIDE = "(min-width: 768px) and (min-aspect-ratio: 95/100)";
+
 const hasWebGL = () => {
   try {
     return !!document.createElement("canvas").getContext("webgl2");
@@ -54,6 +60,14 @@ export function Hero() {
   const stage = useRef<Stage>(createStage());
   const [live, setLive] = useState(false);
   const [ready, setReady] = useState(false);
+  // The still stays underneath until the moving version has faded in over it.
+  const [covered, setCovered] = useState(false);
+  // Until the cloth is drawn, a plain field of its colour stands in for it. It goes when
+  // there will be no cloth (reduced motion, no WebGL) or the cloth takes too long.
+  const [plain, setPlain] = useState(false);
+  const [slow, setSlow] = useState(false);
+  // The words of the scene show only once the timeline has put them in their first place.
+  const [armed, setArmed] = useState(false);
   const [onScreen, setOnScreen] = useState(true);
   const goTo = useRef<(i: number) => void>(() => {});
 
@@ -64,7 +78,10 @@ export function Hero() {
   }, [live]);
 
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !hasWebGL()) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !hasWebGL()) {
+      const frame = requestAnimationFrame(() => setPlain(true));
+      return () => cancelAnimationFrame(frame);
+    }
     const frame = requestAnimationFrame(() => setLive(true));
     const seen = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting));
     if (root.current) seen.observe(root.current);
@@ -73,6 +90,12 @@ export function Hero() {
       seen.disconnect();
     };
   }, []);
+
+  useEffect(() => {
+    if (ready || plain) return;
+    const wait = setTimeout(() => setSlow(true), 6000);
+    return () => clearTimeout(wait);
+  }, [ready, plain]);
 
   // The cloth covers everything, then is drawn back to the side. Scrolling closes it
   // again over the portrait, and when it opens the gallery is behind it.
@@ -124,7 +147,7 @@ export function Hero() {
       if (now !== front) {
         front = now;
         hit.style.display = now < 0 ? "none" : "block";
-        if (now >= 0) hit.dataset.ask = treatments[now].name;
+        if (now >= 0) hit.href = treatments[now].href;
       }
     };
 
@@ -152,11 +175,12 @@ export function Hero() {
 
     const intro = gsap.to(draw, {
       intro: 1,
-      duration: 2.6,
-      delay: 0.25,
-      ease: "power3.inOut",
+      duration: 2.2,
+      ease: "power3.out",
       onUpdate: set,
     });
+    const swap = setTimeout(() => setCovered(true), 700);
+    const arm = requestAnimationFrame(() => setArmed(true));
 
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({
@@ -204,6 +228,8 @@ export function Hero() {
     return () => {
       ctx.revert();
       intro.kill();
+      clearTimeout(swap);
+      cancelAnimationFrame(arm);
     };
   }, [ready]);
 
@@ -218,27 +244,45 @@ export function Hero() {
       )}
       <div data-screen className={live ? "sticky top-0 h-svh overflow-hidden" : "relative"}>
         <Header />
+        <link rel="preload" as="image" href="/images/hero-cloth.webp" media={WIDE} fetchPriority="high" />
+        <link rel="preload" as="image" href="/images/hero-cloth-small.webp" media={`not all and ${WIDE}`} fetchPriority="high" />
+        <link rel="preload" as="image" href="/images/hero-portrait-mid.webp" media="(min-width: 768px)" crossOrigin="anonymous" />
+        <link rel="preload" as="image" href="/images/hero-portrait-small.webp" media="(max-width: 767.98px)" crossOrigin="anonymous" />
 
         {/* Still version: first paint, reduced motion, and no WebGL. */}
         <div
-          className={`absolute inset-x-0 top-0 h-[54svh] wide:h-svh wide:w-1/2 bg-blush ${ready ? "invisible" : "still"}`}
+          className={`absolute inset-x-0 top-0 h-[54svh] overflow-hidden wide:h-svh wide:w-1/2 bg-blush ${covered ? "invisible" : "still"}`}
         >
-          <div className="absolute inset-x-0 top-14 bottom-0 wide:top-21">
+          {/* Placed exactly where the moving version draws the same file, so the swap is invisible. */}
+          <div className="absolute top-14 left-0 aspect-[9/5] w-[min(216vw,112.5svh)] wide:top-21 wide:w-[180svh]">
           <Image
             src="/images/hero-portrait.webp"
             alt="A woman with curly hair and clear skin, one hand resting on her cheek"
             fill
-            loading="eager"
+            preload
             sizes="180vh"
-            className="object-cover object-left-top"
+            className="object-cover"
           />
           </div>
         </div>
 
+        {!plain && !slow && !covered && (
+          <div data-veil aria-hidden className="absolute inset-0">
+          <picture>
+            {/* A still of the cloth as it first covers the screen, so the first paint is already the design. */}
+            <source media={WIDE} srcSet="/images/hero-cloth.webp" />
+            <img src="/images/hero-cloth-small.webp" alt="" className="absolute inset-0 size-full object-cover" />
+          </picture>
+          </div>
+        )}
+        <noscript>
+          <style>{"[data-veil]{display:none}"}</style>
+        </noscript>
+
         {live && (
           <div
             aria-hidden
-            className={`absolute inset-0 transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}
+            className={`absolute inset-0 transition-opacity duration-300 ${ready ? "opacity-100" : "opacity-0"}`}
           >
             <Quiet>
               <SilkCanvas stage={stage} active={onScreen} onReady={() => setReady(true)} />
@@ -264,14 +308,14 @@ export function Hero() {
             >
               Book a consultation
             </motion.a>
-            <a href="#treatments" className="link link-on py-2 font-semibold">
+            <Link href="/treatments" className="link link-on py-2 font-semibold">
               See treatments
-            </a>
+            </Link>
           </div>
         </div>
 
         {live ? (
-          <Scene onFocus={(i) => goTo.current(i)} shown={ready} />
+          <Scene onFocus={(i) => goTo.current(i)} shown={armed} />
         ) : (
           <StillTreatments />
         )}
@@ -315,7 +359,7 @@ function Scene({ shown, onFocus }: { shown: boolean; onFocus: (i: number) => voi
             <Letters text="before we treat" mark="line" />
           </span>
         </h2>
-        <p data-promise className="mt-4 max-w-[29rem] text-pretty wide:mt-6 wide:text-[1.375rem]">
+        <p data-promise style={{ opacity: 0, visibility: "hidden" }} className="mt-4 max-w-[29rem] text-pretty wide:mt-6 wide:text-[1.375rem]">
           {promise}
         </p>
       </div>
@@ -324,7 +368,7 @@ function Scene({ shown, onFocus }: { shown: boolean; onFocus: (i: number) => voi
         data-hit
         aria-hidden
         tabIndex={-1}
-        href="#book"
+        href={treatments[0].href}
         className="absolute left-1/2 z-10 hidden -translate-x-1/2"
       />
 
@@ -341,14 +385,13 @@ function Scene({ shown, onFocus }: { shown: boolean; onFocus: (i: number) => voi
             </h3>
             <div data-note className="opacity-0 wide:w-[22rem] wide:shrink-0">
               <p className="text-pretty wide:min-h-0">{t.note}</p>
-              <a
-                href="#book"
-                data-ask={t.name}
+              <Link
+                href={t.href}
                 onFocus={(e) => e.currentTarget.matches(":focus-visible") && onFocus(i)}
                 className="link link-on mt-1 inline-block py-2 font-semibold"
               >
-                Ask about {t.name.startsWith("Botox") ? t.name : t.name.toLowerCase()}
-              </a>
+                See {t.name.startsWith("Botox") ? t.name : t.name.toLowerCase()}
+              </Link>
             </div>
           </li>
         ))}
@@ -366,7 +409,7 @@ function StillTreatments() {
       <ul className="mt-12 grid gap-x-8 gap-y-14 wide:mt-20 wide:grid-cols-6">
         {treatments.map((t, i) => (
           <li key={t.href} className={i < 2 ? "wide:col-span-3" : "wide:col-span-2"}>
-            <a href="#book" data-ask={t.name} className="link block">
+            <Link href={t.href} className="link block">
               <Image
                 src={`${t.image}.webp`}
                 alt={t.alt}
@@ -376,7 +419,7 @@ function StillTreatments() {
                 className="w-full"
               />
               <h3 className="mt-5 text-[2rem] leading-tight font-light">{t.name}</h3>
-            </a>
+            </Link>
             <p className="mt-1">{t.note}</p>
           </li>
         ))}

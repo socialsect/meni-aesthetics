@@ -2,19 +2,22 @@
 
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 
 const pages = [
-  { name: "Treatments", href: "#treatments" },
-  { name: "Results", href: "#results" },
-  { name: "The doctor", href: "#doctor" },
-  { name: "Book", href: "#book" },
+  { name: "Treatments", href: "/treatments" },
+  { name: "Results", href: "/results" },
+  { name: "About", href: "/about" },
+  { name: "Book", href: "/contact" },
 ];
 
 /** `bar` is the copy that follows the page once the first scene is over. */
 export function Header({ bar = false, shown = true }: { bar?: boolean; shown?: boolean }) {
   const id = useId();
   const [open, setOpen] = useState(false);
+  const path = usePathname();
+  const here = (href: string) => (path === href || path.startsWith(`${href}/`) ? "page" : undefined);
 
   useEffect(() => {
     if (!open) return;
@@ -49,9 +52,15 @@ export function Header({ bar = false, shown = true }: { bar?: boolean; shown?: b
         className="hidden w-[calc(44vw-2rem)] justify-between wide:flex"
       >
         {pages.map((page) => (
-          <a key={page.href} href={page.href} data-tint className="link py-2">
+          <Link
+            key={page.href}
+            href={page.href}
+            aria-current={here(page.href)}
+            data-tint
+            className="link py-2"
+          >
             {page.name}
-          </a>
+          </Link>
         ))}
       </nav>
 
@@ -78,14 +87,15 @@ export function Header({ bar = false, shown = true }: { bar?: boolean; shown?: b
             className="fixed inset-x-0 top-0 flex h-svh flex-col justify-end gap-2 bg-petal p-5 pb-10 text-ink wide:hidden"
           >
             {pages.map((page) => (
-              <a
+              <Link
                 key={page.href}
                 href={page.href}
+                aria-current={here(page.href)}
                 onClick={() => setOpen(false)}
-                className="py-1 text-5xl font-light tracking-tight"
+                className="py-1 text-5xl font-light tracking-tight aria-[current]:text-wine"
               >
                 {page.name}
-              </a>
+              </Link>
             ))}
           </motion.nav>
         )}

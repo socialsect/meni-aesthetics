@@ -12,7 +12,7 @@ import { TopBar } from "@/components/home/TopBar";
 export default function Home() {
   return (
     <>
-      <TopBar />
+      <TopBar after="why" />
       <main>
         <Hero />
         <Rooms />
@@ -22,7 +22,7 @@ export default function Home() {
         <Quotes />
         <Prices />
         <Questions />
-        <Booking />
+        <Booking live />
       </main>
     </>
   );

@@ -37,7 +37,7 @@ export function Near({
   useEffect(() => {
     const el = ref.current;
     if (!el || !hasWebGL()) return;
-    const soon = new IntersectionObserver(([e]) => setMounted(e.isIntersecting), {
+    const soon = new IntersectionObserver(([e]) => e.isIntersecting && setMounted(true), {
       rootMargin: "150% 0px",
     });
     const seen = new IntersectionObserver(([e]) => setActive(e.isIntersecting));

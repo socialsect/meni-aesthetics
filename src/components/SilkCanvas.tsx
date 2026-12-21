@@ -306,7 +306,7 @@ export default function SilkCanvas({ stage, active, onReady }: Props) {
           onReady();
           setOpened(true);
         }}
-        src={small ? "/images/hero-portrait-small.webp" : "/images/hero-portrait.webp"}
+        src={small ? "/images/hero-portrait-small.webp" : "/images/hero-portrait-mid.webp"}
       />
       {opened && (
         <Suspense fallback={null}>

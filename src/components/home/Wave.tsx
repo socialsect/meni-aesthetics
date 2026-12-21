@@ -1,7 +1,15 @@
 /** A section heading whose letters rise out of their own line, one after another. Words never break. */
-export function Wave({ text, className }: { text: string; className: string }) {
+export function Wave({
+  text,
+  className,
+  as: Tag = "h2",
+}: {
+  text: string;
+  className: string;
+  as?: "h1" | "h2" | "h3";
+}) {
   return (
-    <h2 aria-label={text} className={className}>
+    <Tag aria-label={text} className={className}>
       <span aria-hidden data-wave>
         {text.split(" ").map((word, w) => (
           <span key={w}>
@@ -16,6 +24,6 @@ export function Wave({ text, className }: { text: string; className: string }) {
           </span>
         ))}
       </span>
-    </h2>
+    </Tag>
   );
 }

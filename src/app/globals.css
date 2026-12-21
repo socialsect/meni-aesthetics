@@ -61,6 +61,7 @@ body {
   transition: text-decoration-color 250ms ease;
 }
 .link:hover,
+.link[aria-current],
 .link-on {
   text-decoration-color: currentColor;
 }
@@ -132,7 +133,7 @@ header:has([aria-expanded="true"]) [data-tint] {
 
 /* First paint is the text on plain petal. The photograph arrives by itself if WebGL never does. */
 .still {
-  animation: arrive 900ms 1.8s var(--ease-expo) both;
+  animation: arrive 500ms var(--ease-expo) both;
 }
 .rise {
   animation: rise 1s var(--ease-expo) both;
