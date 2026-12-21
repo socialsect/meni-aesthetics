@@ -112,7 +112,7 @@ export function Booking({
             ))}
           </nav>
           <p className="max-w-[34rem] text-[1.0625rem] text-pretty wide:text-right">
-            Meni is a concept clinic. The people pictured are models. Photographs from Pexels.
+            Meni is a concept clinic. The people pictured are models. Photographs courtesy of Pexels.
           </p>
         </div>
       </footer>
